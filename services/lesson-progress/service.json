@@ -1,0 +1,9 @@
+{
+  "name": "lesson-progress",
+  "team": "learning-experience",
+  "owner": "@arun",
+  "tier": "tier-1",
+  "oncall": "learning-experience-primary",
+  "events": true,
+  "exceptions": []
+}
