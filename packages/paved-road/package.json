@@ -1,0 +1,12 @@
+{
+  "name": "@babbel-labs/paved-road",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "paved-road": "src/cli.ts"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.ts"
+  }
+}
