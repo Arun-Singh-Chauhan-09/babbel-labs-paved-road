@@ -118,9 +118,12 @@ export const noOffRoadResources: Rule = {
   },
 };
 
-// Matches "*" or "service:*" inside an actions list (HCL) or an Action field (JSON policy).
-const HCL_ACTIONS = /actions\s*=\s*\[([^\]]*)\]/g;
-const JSON_ACTION = /"(?:Not)?Action"\s*:\s*(\[[^\]]*\]|"[^"]*")/g;
+// Matches "*" or "service:*" in the three places an action list shows up:
+//   HCL policy document:   actions = ["dynamodb:*"]
+//   JSON policy file:      "Action": "dynamodb:*"
+//   HCL jsonencode():      Action = "dynamodb:*"     (missed in v1, caught by drill 01)
+const HCL_ACTIONS = /\b(?:not_)?actions\s*=\s*\[([^\]]*)\]/g;
+const JSON_ACTION = /"?(?:Not)?Action"?\s*[:=]\s*(\[[^\]]*\]|"[^"]*")/g;
 const WILDCARD = /"(\*|[a-zA-Z0-9-]+:\*)"/g;
 
 export const noWildcardActions: Rule = {

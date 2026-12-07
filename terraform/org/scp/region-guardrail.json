@@ -1,0 +1,18 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "DenyOutsideEURegions",
+      "Effect": "Deny",
+      "NotAction": [
+        "iam:*", "organizations:*", "sts:*", "support:*", "budgets:*", "ce:*",
+        "cloudfront:*", "route53:*", "waf:*", "health:*", "account:*", "sso:*", "identitystore:*"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringNotEquals": { "aws:RequestedRegion": ["eu-central-1", "eu-west-1"] },
+        "ArnNotLike": { "aws:PrincipalArn": "arn:aws:iam::*:role/platform-break-glass" }
+      }
+    }
+  ]
+}

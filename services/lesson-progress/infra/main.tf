@@ -19,6 +19,11 @@ variable "region" {
   default = "eu-central-1"
 }
 
+variable "jwt_issuer" {
+  type    = string
+  default = null
+}
+
 variable "alarm_topic_arn" {
   type    = string
   default = null
@@ -44,7 +49,9 @@ module "service" {
   team            = "learning-experience"
   tier            = "tier-1"
   package_path    = "${path.module}/../dist/package.zip"
-  http_routes     = ["GET /health"]
+  http_routes     = ["GET /health", "POST /completions", "GET /users/{userId}/streak"]
+  jwt_issuer      = var.jwt_issuer
+  jwt_audience    = ["lesson-progress"]
   table_enabled   = true
   alarm_topic_arn = var.alarm_topic_arn
 
@@ -53,7 +60,13 @@ module "service" {
   # event_patterns = {
   #   some-event = jsonencode({ source = ["babbel-labs.other-service"], "detail-type" = ["SomethingHappened"] })
   # }
-  event_patterns = {}
+  event_patterns = {
+    lesson-completed = jsonencode({
+      source        = ["babbel-labs.lesson-progress"]
+      "detail-type" = ["LessonCompleted"]
+    })
+  }
+
   publishes_events = true
 }
 

@@ -57,6 +57,9 @@ test("PR004: wildcard actions in HCL and in JSON policies", () => {
   const json = JSON.stringify({ Statement: [{ Effect: "Allow", Action: "*", Resource: "*" }] });
   assert.deepEqual(rules(base({ "infra/policy.tf": hcl })), ["PR004"]);
   assert.deepEqual(rules(base({ "infra/policy.json": json })), ["PR004"]);
+  // Drill 01: the same wildcard written inside jsonencode() in HCL.
+  const enc = `resource "aws_iam_role_policy" "extra" {\n  policy = jsonencode({\n    Statement = [{ Effect = "Allow", Action = "dynamodb:*", Resource = "*" }]\n  })\n}\n`;
+  assert.deepEqual(rules(base({ "infra/extra.tf": enc })), ["PR004"]);
   // A wildcard *resource* with exact actions is not this rule's business (X-Ray needs it).
   const ok = `statement {\n  actions = ["xray:PutTraceSegments"]\n  resources = ["*"]\n}\n`;
   assert.deepEqual(rules(base({ "infra/xray.tf": ok })), []);

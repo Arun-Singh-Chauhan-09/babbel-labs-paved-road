@@ -11,6 +11,7 @@ export function renderService(spec: ServiceSpec, moduleSource: string): FileMap 
     "package.json": packageJson(spec),
     "README.md": readme(spec),
     "src/handler.ts": handler(spec),
+    "src/lambda/api.ts": 'export { handler } from "../handler.ts";\n',
     "test/handler.test.ts": handlerTest(),
     "infra/main.tf": mainTf(spec, moduleSource),
   };
@@ -38,7 +39,7 @@ function packageJson(spec: ServiceSpec): string {
         type: "module",
         scripts: {
           test: "node --test test/*.test.ts",
-          build: "esbuild src/lambda/*.ts --bundle --platform=node --target=node22 --format=esm --outdir=dist --out-extension:.js=.mjs",
+          build: "esbuild src/lambda/*.ts --bundle --platform=node --target=node22 --format=esm --outdir=dist --out-extension:.js=.mjs && cd dist && zip -q package.zip *.mjs",
         },
       },
       null,
@@ -125,6 +126,7 @@ function mainTf(spec: ServiceSpec, moduleSource: string): string {
   #   some-event = jsonencode({ source = ["babbel-labs.other-service"], "detail-type" = ["SomethingHappened"] })
   # }
   event_patterns = {}
+
   publishes_events = true
 `
     : "";

@@ -1,0 +1,66 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  typescript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: Typecheck (strict, includes AWS SDK adapters)
+        run: npm run typecheck
+      - name: Unit tests and drills
+        run: npm test
+      - name: Paved-road check on every service
+        run: npm run check
+      - name: Scaffold a throwaway service and check it (the generator must stay on its own road)
+        run: |
+          node packages/paved-road/src/cli.ts new ci-smoke-test --team platform --owner @ci --events
+          node packages/paved-road/src/cli.ts check services/ci-smoke-test
+          node --test services/ci-smoke-test/test/*.test.ts
+      - name: Build the Lambda bundle
+        working-directory: services/lesson-progress
+        run: npm run build && ls -la dist
+
+  terraform:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dir:
+          - terraform/modules/serverless-service
+          - terraform/modules/github-oidc-role
+          - terraform/org
+          - terraform/account-baseline
+          - services/lesson-progress/infra
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+      - run: terraform fmt -check -recursive
+        working-directory: ${{ matrix.dir }}
+      - run: terraform init -backend=false -input=false
+        working-directory: ${{ matrix.dir }}
+      - run: terraform validate
+        working-directory: ${{ matrix.dir }}
+
+  checkov:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: .
+          config_file: .checkov.yaml
+          quiet: true

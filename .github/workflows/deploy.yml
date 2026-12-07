@@ -1,0 +1,45 @@
+# Example deploy for one service and one environment. Not run from this public repo:
+# it needs the AWS accounts and roles created by terraform/org and modules/github-oidc-role.
+name: deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      service:
+        description: service folder under services/
+        default: lesson-progress
+      environment:
+        type: choice
+        options: [dev, staging, prod]
+
+permissions:
+  id-token: write   # OIDC token for AWS; no stored keys
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}   # prod requires a reviewer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund && npm test && npm run check
+      - run: npm run build
+        working-directory: services/${{ inputs.service }}
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.DEPLOY_ROLE_ARN }}
+          aws-region: eu-central-1
+      - uses: hashicorp/setup-terraform@v3
+      - working-directory: services/${{ inputs.service }}/infra
+        run: |
+          terraform init -input=false \
+            -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" \
+            -backend-config="key=services/${{ inputs.service }}.tfstate" \
+            -backend-config="region=eu-central-1" \
+            -backend-config="use_lockfile=true"
+          terraform plan -input=false -out=plan -var environment=${{ inputs.environment }} \
+            -var alarm_topic_arn=${{ vars.ALARM_TOPIC_ARN }}
+          terraform apply -input=false plan
