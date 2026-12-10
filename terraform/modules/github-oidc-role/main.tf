@@ -14,11 +14,19 @@ terraform {
 variable "github_repo" {
   description = "owner/name"
   type        = string
+  validation {
+    condition     = can(regex("^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$", var.github_repo))
+    error_message = "github_repo must be an exact owner/name. Wildcards would let other repos assume the role."
+  }
 }
 
 variable "github_environment" {
   description = "GitHub environment allowed to assume the role (e.g. prod). Protect it with required reviewers."
   type        = string
+  validation {
+    condition     = can(regex("^[A-Za-z0-9._-]+$", var.github_environment))
+    error_message = "github_environment must be an exact name, no wildcards."
+  }
 }
 
 variable "role_name" {
@@ -55,6 +63,7 @@ locals {
 }
 
 data "aws_iam_policy_document" "trust" {
+  #checkov:skip=CKV_AWS_358:The sub claim is built from variables Checkov can't resolve. It is an exact StringEquals match on repo and environment, and the variable validations above reject wildcards.
   statement {
     actions = ["sts:AssumeRoleWithWebIdentity"]
     principals {
